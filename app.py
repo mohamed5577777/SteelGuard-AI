@@ -9,11 +9,13 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from PIL import Image
+from urllib.request import urlretrieve
 from torchvision import models, transforms
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "outputs"
 MODEL_PATH = OUT / "best_model.pt"
+MODEL_URL = "https://github.com/mohamed5577777/SteelGuard-AI/releases/download/v1.0.0/best_model.pt"
 CLASSES_PATH = OUT / "classes.json"
 DEVICE = torch.device("cpu")
 CLASS_LABELS = {
@@ -47,10 +49,14 @@ div.stButton > button {border-radius: 10px; border: 1px solid #2b83a6;}
 
 @st.cache_resource(show_spinner="Loading the trained ResNet18 model...")
 def load_model():
-    if not MODEL_PATH.exists():
-        return None, None, f"Model file not found: {MODEL_PATH.relative_to(ROOT)}"
     if not CLASSES_PATH.exists():
         return None, None, "Class configuration file is missing: outputs/classes.json"
+    OUT.mkdir(parents=True, exist_ok=True)
+    if not MODEL_PATH.exists():
+        try:
+            urlretrieve(MODEL_URL, MODEL_PATH)
+        except Exception as exc:
+            return None, None, f"Could not download the trained model from the public GitHub Release: {exc}"
     classes = json.loads(CLASSES_PATH.read_text(encoding="utf-8"))
     model = models.resnet18(weights=None)
     model.fc = nn.Linear(model.fc.in_features, len(classes))
